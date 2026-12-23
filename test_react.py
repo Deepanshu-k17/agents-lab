@@ -42,15 +42,19 @@ def has_number(text, target, tol=0.5):
 passed = 0
 for i, (question, numbers, words) in enumerate(TASKS, start=1):
     print(f"\n=== Task {i} ===")
-    answer = run_agent(question, max_steps=8)
-    print(f"Answer: {answer}")
+    try:
+        answer = run_agent(question, max_steps=10)
+    except RuntimeError as e:
+        print(f"FAIL ({e})")
+    else:
+        print(f"Answer: {answer}")
+        ok = all(has_number(answer, n) for n in numbers) and all(
+            w in answer.lower() for w in words
+        )
+        print("PASS" if ok else "FAIL")
+        passed += int(ok)
 
-    ok = all(has_number(answer, n) for n in numbers) and all(
-        w in answer.lower() for w in words
-    )
-    print("PASS" if ok else "FAIL")
-    passed += int(ok)
-    time.sleep(2)  # short pause to ease free-tier RPM spikes
+    time.sleep(2)
 
 print("\n=== Step limit check (max_steps=2) ===")
 try:

@@ -120,12 +120,19 @@ TOOLS = [
     {
         "type": "function",
         "name": "lookup_table",
-        "description": "Look up a record in employees, projects, or fx_rates.",
+        "description": "Look up a record in structured tables. Leave key empty to list all rows.",
         "parameters": {
             "type": "object",
             "properties": {
-                "table": {"type": "string"},
-                "key": {"type": "string"},
+                "table": {
+                    "type": "string",
+                    "enum": ["employees", "projects", "fx_rates"],
+                    "description": "Table name to query.",
+                },
+                "key": {
+                    "type": "string",
+                    "description": "Record key (e.g. 'priya nair', 'atlas', 'usd_to_inr').",
+                },
             },
             "required": ["table"],
         },
@@ -143,12 +150,13 @@ TOOLS = [
 ]
 
 SYSTEM = (
-    "Think briefly before each tool call, use calculator for math, "
-    "and base your answer only on tool results."
+    "Use calculator for math (combine steps into one expression when possible). "
+    "Do not repeat a search or lookup that already returned what you need. "
+    "Base your answer only on tool results."
 )
 
 
-def run_agent(question, max_steps=8):
+def run_agent(question, max_steps=10):
     next_input = question
     prev_id = None
 
@@ -165,14 +173,14 @@ def run_agent(question, max_steps=8):
         res = client.interactions.create(**kwargs)
         calls = [s for s in res.steps if s.type == "function_call"]
 
+        if not calls:
+            return res.output_text
+
         for s in res.steps:
             if s.type == "model_output":
                 for part in s.content or []:
                     if getattr(part, "text", None):
                         print(f"[{step}] {part.text}")
-
-        if not calls:
-            return res.output_text
 
         results = []
         for s in calls:
