@@ -110,28 +110,46 @@ TOOLS = [
     {
         "type": "function",
         "name": "search_docs",
-        "description": "Search internal company memos and policies.",
+        "description": (
+            "Search internal memos and policies (project leads, cloud quotes, discounts, "
+            "regional surcharges, stipend rules, SLA postmortem, travel per-diem). "
+            "Returns the top 2 word-overlap matches, so use 1-3 short keywords and don't "
+            "repeat a search. For salaries, headcount, base budgets, primary regions, or "
+            "FX rates, use lookup_table instead."
+        ),
         "parameters": {
             "type": "object",
-            "properties": {"query": {"type": "string"}},
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "1-3 keywords, e.g. 'stipend policy' or 'vendor renewal'.",
+                }
+            },
             "required": ["query"],
         },
     },
     {
         "type": "function",
         "name": "lookup_table",
-        "description": "Look up a record in structured tables. Leave key empty to list all rows.",
+        "description": (
+            "Read rows from structured tables:\n"
+            "- employees ('priya nair', 'rohan mehta', 'aisha khan'): role, base_salary_usd, location, project\n"
+            "- projects ('atlas', 'beacon'): code, base_budget_usd, headcount, primary_region\n"
+            "- fx_rates ('usd_to_inr', 'eur_to_usd', 'usd_to_jpy'): pair, rate\n"
+            "Leave key empty to return the whole table in one call. "
+            "For policy percentages, leads, quotes, or SLA rules, use search_docs instead."
+        ),
         "parameters": {
             "type": "object",
             "properties": {
                 "table": {
                     "type": "string",
                     "enum": ["employees", "projects", "fx_rates"],
-                    "description": "Table name to query.",
+                    "description": "Table to query.",
                 },
                 "key": {
                     "type": "string",
-                    "description": "Record key (e.g. 'priya nair', 'atlas', 'usd_to_inr').",
+                    "description": "Lowercase key (e.g. 'priya nair', 'atlas', 'usd_to_inr'), or '' for all rows.",
                 },
             },
             "required": ["table"],
@@ -140,10 +158,20 @@ TOOLS = [
     {
         "type": "function",
         "name": "calculator",
-        "description": "Evaluate basic math expressions (no commas in numbers).",
+        "description": (
+            "Run exact arithmetic (+, -, *, /, //, %, **, parentheses). "
+            "Combine the full formula into one expression once you have all numbers "
+            "instead of chaining separate calls. Plain numbers only—no commas, '$', or '%' "
+            "(write 0.08 instead of 8%)."
+        ),
         "parameters": {
             "type": "object",
-            "properties": {"expression": {"type": "string"}},
+            "properties": {
+                "expression": {
+                    "type": "string",
+                    "description": "Single expression, e.g. '(5000 * 12 * 0.90) * 1.05 - 50000'.",
+                }
+            },
             "required": ["expression"],
         },
     },
